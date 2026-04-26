@@ -1,3 +1,4 @@
+import os
 import eventlet
 eventlet.monkey_patch()
 
@@ -12,8 +13,14 @@ socketio = SocketIO(
     async_mode="eventlet"
 )
 
-# sid -> username (better structure)
+# sid -> username
 users = {}
+
+
+# ------------------ ROUTES ------------------
+@app.route("/")
+def home():
+    return "🔥 TokoChat Backend is Running!"
 
 
 # ------------------ SOCKET EVENTS ------------------
@@ -43,26 +50,19 @@ def private_message(data):
     if not all([sender, receiver, message]):
         return
 
-    target_sid = None
-
     for sid, user in users.items():
         if user == receiver:
-            target_sid = sid
+            emit(
+                "private_message",
+                {"from": sender, "message": message},
+                room=sid
+            )
             break
-
-    if target_sid:
-        emit(
-            "private_message",
-            {"from": sender, "message": message},
-            room=target_sid
-        )
 
 
 @socketio.on("disconnect")
 def disconnected():
-    if request.sid in users:
-        users.pop(request.sid)
-
+    users.pop(request.sid, None)
     emit("user_list", list(users.values()), broadcast=True)
 
 
