@@ -5,6 +5,7 @@ eventlet.monkey_patch()
 from flask import Flask, request
 from flask_socketio import SocketIO, emit
 
+# ------------------ APP SETUP ------------------
 app = Flask(__name__)
 
 socketio = SocketIO(
@@ -16,14 +17,13 @@ socketio = SocketIO(
 # sid -> username
 users = {}
 
-
 # ------------------ ROUTES ------------------
 @app.route("/")
 def home():
     return "🔥 TokoChat Backend is Running!"
 
-
 # ------------------ SOCKET EVENTS ------------------
+
 @socketio.on("connect")
 def connected():
     print("Connected:", request.sid)
@@ -32,6 +32,7 @@ def connected():
 @socketio.on("register")
 def register(data):
     username = data.get("username")
+
     if not username:
         return
 
@@ -64,7 +65,6 @@ def private_message(data):
 def disconnected():
     users.pop(request.sid, None)
     emit("user_list", list(users.values()), broadcast=True)
-
 
 # ------------------ RUN ------------------
 if __name__ == "__main__":
